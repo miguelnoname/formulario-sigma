@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Reporte de Servicio Técnico</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Signature Pad JS -->
+    <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.1.7/dist/signature_pad.umd.min.js"></script>
+    
+    <!-- html2pdf JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        /* Hide elements during PDF generation */
+        .pdf-hide { display: block; }
+        .is-generating-pdf .pdf-hide { display: none !important; }
+        .is-generating-pdf .pdf-show-border { border: 1px solid #e5e7eb !important; border-radius: 0.375rem !important; }
+        .is-generating-pdf { background-color: white !important; }
+        
+        /* Signature Canvas styling */
+        .signature-wrapper {
+            position: relative;
+            width: 100%;
+            height: 200px;
+            -moz-user-select: none;
+            -webkit-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+        .signature-pad {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: white;
+            border-radius: 0.5rem;
+            border: 2px dashed #cbd5e1;
+            touch-action: none;
+        }
+        .is-generating-pdf .signature-pad { border: 1px solid #e5e7eb; }
+        
+        /* Image preview grid */
+        .img-preview {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 0.375rem;
+        }
+    </style>
+</head>
+<body class="text-gray-800 antialiased p-4 md:p-8">
+
+    <div id="form-container" class="max-w-4xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden">
+        
+        <!-- Header -->
+        <div class="bg-blue-700 text-white p-6 flex flex-col md:flex-row justify-between items-center">
+            <div class="flex items-center gap-4 mb-4 md:mb-0">
+                <div class="bg-white p-2 rounded-lg flex items-center justify-center">
+                    <img src="LOGO-GMAIL-PNG.png" alt="Sigma Soluciones Logo" class="h-12 w-auto object-contain">
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold">Reporte de Servicio Técnico</h1>
+                    <p class="text-blue-200 text-sm">Sigma Soluciones</p>
+                </div>
+            </div>
+            <div class="text-right pdf-show-border bg-blue-800 p-3 rounded-lg w-full md:w-auto">
+                <p class="text-xs text-blue-200 uppercase tracking-wider font-semibold">Orden de Trabajo</p>
+                <p class="text-lg font-mono font-bold" id="order-id">#OT-0000</p>
+            </div>
+        </div>
+
+        <form id="service-form" class="p-6 md:p-8 space-y-8">
+            
+            <!-- Sección 1: Datos del Cliente -->
+            <section class="space-y-4">
+                <h2 class="text-lg font-bold border-b border-gray-200 pb-2 text-blue-800 flex items-center gap-2">
+                    <i class="fa-solid fa-user"></i> Información del Cliente
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Buscar Cliente *</label>
+                        <select id="clientSelect" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition pdf-show-border bg-white cursor-pointer">
+                            <option value="">-- Seleccione un cliente de la base de datos --</option>
+                        </select>
+                        <input type="hidden" id="clientName" value="">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Correo Electrónico *</label>
+                        <input type="email" id="clientEmail" required readonly class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-600 cursor-not-allowed outline-none transition pdf-show-border" placeholder="Se completará automáticamente">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Dirección / Ubicación</label>
+                        <input type="text" id="clientAddress" readonly class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-600 cursor-not-allowed outline-none transition pdf-show-border" placeholder="Se completará automáticamente">
+                    </div>
+                </div>
+            </section>
+
+            <!-- Sección 2: Detalles del Servicio -->
+            <section class="space-y-4">
+                <h2 class="text-lg font-bold border-b border-gray-200 pb-2 text-blue-800 flex items-center gap-2">
+                    <i class="fa-solid fa-clipboard-list"></i> Detalles del Servicio
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Técnico Asignado</label>
+                        <input type="text" id="techName" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition pdf-show-border" placeholder="Nombre del técnico">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Fecha y Hora *</label>
+                        <input type="datetime-local" id="serviceDate" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition pdf-show-border">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Descripción del Trabajo Realizado *</label>
+                        <textarea id="workDescription" rows="4" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition resize-none pdf-show-border" placeholder="Describa los problemas encontrados, repuestos utilizados y soluciones aplicadas..."></textarea>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Sección 3: Evidencia Fotográfica -->
+            <section class="space-y-4">
+                <h2 class="text-lg font-bold border-b border-gray-200 pb-2 text-blue-800 flex items-center gap-2">
+                    <i class="fa-solid fa-camera"></i> Evidencia Fotográfica
+                </h2>
+                
+                <div class="pdf-hide">
+                    <div class="flex items-center justify-center w-full">
+                        <label for="imageUpload" class="flex flex-col items-center justify-center w-full h-32 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 transition">
+                            <div class="flex flex-col items-center justify-center pt-5 pb-6">
+                                <i class="fa-solid fa-cloud-arrow-up text-3xl text-gray-400 mb-2"></i>
+                                <p class="mb-2 text-sm text-gray-500"><span class="font-semibold">Haga clic para subir</span> o arrastre las imágenes</p>
+                                <p class="text-xs text-gray-500">PNG, JPG, JPEG (Máx. 4 fotos)</p>
+                            </div>
+                            <input id="imageUpload" type="file" class="hidden" accept="image/*" multiple />
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Contenedor para mostrar miniaturas -->
+                <div id="imagePreviewContainer" class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
+                    <!-- Las imágenes se insertarán aquí dinámicamente -->
+                </div>
+            </section>
+
+            <!-- Sección 4: Firma del Cliente -->
+            <section class="space-y-4">
+                <h2 class="text-lg font-bold border-b border-gray-200 pb-2 text-blue-800 flex items-center gap-2">
+                    <i class="fa-solid fa-signature"></i> Conformidad del Cliente
+                </h2>
+                <p class="text-sm text-gray-600 mb-2">Al firmar este documento, el cliente confirma que el trabajo descrito ha sido realizado a su entera satisfacción.</p>
+                
+                <div class="signature-wrapper bg-gray-50">
+                    <canvas id="signature-pad" class="signature-pad"></canvas>
+                </div>
+                
+                <div class="flex justify-between items-center pdf-hide mt-2">
+                    <p class="text-xs text-red-500 hidden" id="signatureError">Por favor, firme el documento antes de enviar.</p>
+                    <button type="button" id="clearSignatureBtn" class="text-sm text-gray-500 hover:text-red-600 transition ml-auto">
+                        <i class="fa-solid fa-eraser"></i> Limpiar firma
+                    </button>
+                </div>
+            </section>
+
+            <!-- Botones de Acción -->
+            <div class="pt-6 border-t border-gray-200 flex flex-col sm:flex-row gap-4 justify-end pdf-hide">
+                <button type="button" id="resetBtn" class="px-6 py-3 border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition w-full sm:w-auto">
+                    Limpiar Formulario
+                </button>
+                <button type="submit" id="submitBtn" class="px-6 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 shadow-md transition flex items-center justify-center gap-2 w-full sm:w-auto">
+                    <i class="fa-solid fa-paper-plane"></i> Generar PDF y Enviar
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Modal de Procesamiento -->
+    <div id="processingModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center backdrop-blur-sm transition-opacity">
+        <div class="bg-white rounded-xl p-8 max-w-sm w-full mx-4 shadow-2xl transform scale-100 text-center">
+            <div id="loadingState">
+                <div class="inline-block animate-spin rounded-full h-12 w-12 border-4 border-gray-200 border-t-blue-600 mb-4"></div>
+                <h3 class="text-xl font-bold text-gray-800 mb-2">Procesando...</h3>
+                <p class="text-gray-500 text-sm">Generando documento PDF seguro y preparando el envío.</p>
+            </div>
+            
+            <div id="successState" class="hidden">
+                <div class="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-green-100 mb-4">
+                    <i class="fa-solid fa-check text-3xl text-green-600"></i>
+                </div>
+                <h3 class="text-xl font-bold text-gray-800 mb-2">¡Reporte Completado!</h3>
+                <p class="text-gray-600 text-sm mb-6">El PDF ha sido generado y descargado en su dispositivo.</p>
+                <div class="bg-blue-50 rounded-lg p-4 mb-6 text-left">
+                    <p class="text-xs text-blue-800 font-medium mb-1"><i class="fa-solid fa-circle-info"></i> Aviso de Sistema:</p>
+                    <p class="text-xs text-blue-700">Para automatizar el envío por correo adjuntando el PDF sin intervención manual, conecte este frontend con su servidor backend.</p>
+                </div>
+                <button id="closeModalBtn" class="w-full px-4 py-2 bg-gray-800 text-white rounded-lg hover:bg-gray-900 transition font-medium">
+                    Cerrar y Nuevo Reporte
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            
+            // --- 1. Inicialización de Datos por Defecto ---
+            
+            // Simulación de Base de Datos de Clientes
+            const clientDatabase = [
+                { id: 1, name: "Empresa Alpha S.A.", email: "contacto@alpha.com", address: "Edificio Alpha, Piso 4, Ciudad de Panamá" },
+                { id: 2, name: "Juan Pérez", email: "juan.perez@email.com", address: "San Francisco, Calle 50, Casa 12" },
+                { id: 3, name: "Clínica San Miguel", email: "operaciones@clinicasm.com", address: "Vía España, Consultorio 102" },
+                { id: 4, name: "Constructora Mega", email: "proyectos@mega.com", address: "Costa del Este, Torre Financiera, Of. 20" },
+                { id: 5, name: "Restaurante El Sabor", email: "admin@elsabor.pa", address: "Casco Antiguo, Avenida A" }
+            ];
+
+            const clientSelect = document.getElementById('clientSelect');
+            const clientNameInput = document.getElementById('clientName');
+            const clientEmailInput = document.getElementById('clientEmail');
+            const clientAddressInput = document.getElementById('clientAddress');
+
+            // Poblar la lista desplegable con los datos de la base
+            clientDatabase.forEach(client => {
+                const option = document.createElement('option');
+                option.value = client.id;
+                option.textContent = client.name;
+                clientSelect.appendChild(option);
+            });
+
+            // Auto-completar los campos readonly al seleccionar un cliente
+            clientSelect.addEventListener('change', function() {
+                const selectedId = parseInt(this.value);
+                const client = clientDatabase.find(c => c.id === selectedId);
+                
+                if (client) {
+                    clientNameInput.value = client.name;
+                    clientEmailInput.value = client.email;
+                    clientAddressInput.value = client.address;
+                } else {
+                    clientNameInput.value = '';
+                    clientEmailInput.value = '';
+                    clientAddressInput.value = '';
+                }
+            });
+
+            // Generar ID de Orden aleatorio
+            document.getElementById('order-id').innerText = '#OT-' + Math.floor(1000 + Math.random() * 9000);
+            
+            // Auto-rellenar Fecha y Hora actual en Panamá (EST)
+            const now = new Date();
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+            document.getElementById('serviceDate').value = now.toISOString().slice(0,16);
+
+            // --- 2. Configuración de la Firma Digital (Signature Pad) ---
+            const canvas = document.getElementById('signature-pad');
+            const signaturePad = new SignaturePad(canvas, {
+                backgroundColor: 'rgba(255, 255, 255, 0)',
+                penColor: 'rgb(15, 23, 42)' // Gris muy oscuro/azul marino
+            });
+
+            // Ajustar tamaño del canvas responsivamente
+            function resizeCanvas() {
+                const ratio =  Math.max(window.devicePixelRatio || 1, 1);
+                // Evitamos que al rotar pantalla se borre si ya hay firma guardando la data
+                const data = signaturePad.toData();
+                canvas.width = canvas.offsetWidth * ratio;
+                canvas.height = canvas.offsetHeight * ratio;
+                canvas.getContext("2d").scale(ratio, ratio);
+                signaturePad.clear();
+                if(data && data.length > 0) signaturePad.fromData(data);
+            }
+            window.addEventListener("resize", resizeCanvas);
+            resizeCanvas();
+
+            // Botón limpiar firma
+            document.getElementById('clearSignatureBtn').addEventListener('click', () => {
+                signaturePad.clear();
+                document.getElementById('signatureError').classList.add('hidden');
+            });
+
+            // --- 3. Manejo de Imágenes ---
+            const imageUpload = document.getElementById('imageUpload');
+            const previewContainer = document.getElementById('imagePreviewContainer');
+            let selectedImages = []; // Almacenaremos base64 aquí
+
+            imageUpload.addEventListener('change', function(e) {
+                const files = Array.from(e.target.files);
+                
+                // Limitar a 4 fotos para no hacer el PDF gigante
+                const filesToProcess = files.slice(0, 4 - selectedImages.length);
+
+                filesToProcess.forEach(file => {
+                    const reader = new FileReader();
+                    reader.onload = function(event) {
+                        const base64String = event.target.result;
+                        selectedImages.push(base64String);
+                        renderImagePreviews();
+                    }
+                    reader.readAsDataURL(file);
+                });
+                
+                // Limpiar input para permitir seleccionar la misma foto si se borró
+                imageUpload.value = '';
+            });
+
+            function renderImagePreviews() {
+                previewContainer.innerHTML = '';
+                selectedImages.forEach((imgSrc, index) => {
+                    const div = document.createElement('div');
+                    div.className = 'relative group';
+                    
+                    const img = document.createElement('img');
+                    img.src = imgSrc;
+                    img.className = 'img-preview shadow-sm border border-gray-200';
+                    
+                    const deleteBtn = document.createElement('button');
+                    deleteBtn.className = 'absolute top-1 right-1 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition pdf-hide';
+                    deleteBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+                    deleteBtn.onclick = function() {
+                        selectedImages.splice(index, 1);
+                        renderImagePreviews();
+                    };
+
+                    div.appendChild(img);
+                    div.appendChild(deleteBtn);
+                    previewContainer.appendChild(div);
+                });
+            }
+
+            
+            // --- 4. Manejo del Formulario y Generación PDF ---
+            const form = document.getElementById('service-form');
+            const formContainer = document.getElementById('form-container');
+            const processingModal = document.getElementById('processingModal');
+            const loadingState = document.getElementById('loadingState');
+            const successState = document.getElementById('successState');
+            const closeModalBtn = document.getElementById('closeModalBtn');
+
+            form.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                // Validación de firma
+                if (signaturePad.isEmpty()) {
+                    document.getElementById('signatureError').classList.remove('hidden');
+                    return;
+                }
+
+                // Obtener datos para correo
+                const clientName = document.getElementById('clientName').value;
+                const clientEmail = document.getElementById('clientEmail').value;
+                const orderId = document.getElementById('order-id').innerText;
+
+                // Mostrar Modal de Carga
+                processingModal.classList.remove('hidden');
+                loadingState.classList.remove('hidden');
+                successState.classList.add('hidden');
+
+                // Preparar vista para PDF (ocultar botones, mostrar bordes fijos, etc)
+                formContainer.classList.add('is-generating-pdf');
+
+                // Configuración de html2pdf
+                const opt = {
+                    margin:       [10, 10, 10, 10], // top, left, bottom, right
+                    filename:     `Reporte_Servicio_${orderId}_${clientName.replace(/\s+/g, '_')}.pdf`,
+                    image:        { type: 'jpeg', quality: 0.98 },
+                    html2canvas:  { scale: 2, useCORS: true, logging: false },
+                    jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+                };
+
+                try {
+                    // Generar y descargar el PDF
+                    await html2pdf().from(formContainer).set(opt).save();
+
+                    // Simulación de envío por correo a través de mailto (Fallback cliente)
+                    // En producción, aquí se haría un fetch() POST al servidor con el PDF en base64.
+                    const emailSubject = encodeURIComponent(`Reporte de Servicio Técnico ${orderId} - Sigma Soluciones`);
+                    const emailBody = encodeURIComponent(`Hola ${clientName},\n\nAdjunto en este equipo se ha descargado el reporte de servicio ${orderId}.\n\nPara integraciones reales de correo, el archivo PDF se enviaría adjunto a este correo automáticamente a través del servidor backend.\n\nGracias por su preferencia.`);
+                    
+                    // Pequeña pausa para simular red
+                    setTimeout(() => {
+                        // Restablecer vista
+                        formContainer.classList.remove('is-generating-pdf');
+                        
+                        // Mostrar estado de éxito en modal
+                        loadingState.classList.add('hidden');
+                        successState.classList.remove('hidden');
+                        
+                        // Opcional: Abrir cliente de correo predeterminado (comentado para evitar interrupciones molestas, pero disponible)
+                        // window.location.href = `mailto:${clientEmail}?subject=${emailSubject}&body=${emailBody}`;
+                    }, 1500);
+
+                } catch (error) {
+                    console.error("Error generando PDF: ", error);
+                    alert("Hubo un error al generar el documento. Intente nuevamente.");
+                    formContainer.classList.remove('is-generating-pdf');
+                    processingModal.classList.add('hidden');
+                }
+            });
+
+            // Botón para cerrar modal y limpiar
+            closeModalBtn.addEventListener('click', () => {
+                processingModal.classList.add('hidden');
+                form.reset();
+                signaturePad.clear();
+                selectedImages = [];
+                renderImagePreviews();
+                // Nuevo ID de orden
+                document.getElementById('order-id').innerText = '#OT-' + Math.floor(1000 + Math.random() * 9000);
+                // Actualizar fecha
+                const now = new Date();
+                now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+                document.getElementById('serviceDate').value = now.toISOString().slice(0,16);
+            });
+
+            // Botón Limpiar general
+            document.getElementById('resetBtn').addEventListener('click', () => {
+                if(confirm("¿Está seguro que desea limpiar todo el formulario?")) {
+                    form.reset();
+                    signaturePad.clear();
+                    selectedImages = [];
+                    renderImagePreviews();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
